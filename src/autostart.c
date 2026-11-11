@@ -8,7 +8,7 @@
 
 static const wchar_t *DT_RUN_KEY =
     L"Software\\Microsoft\\Windows\\CurrentVersion\\Run";
-static const wchar_t *DT_RUN_VALUE = L"CurrentMonitorDesktop";
+static const wchar_t *DT_RUN_VALUE = L"ScreenPilot";
 
 static wchar_t *dt_trim_and_unquote(const wchar_t *command) {
     const wchar_t *start = command;

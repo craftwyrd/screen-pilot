@@ -229,8 +229,8 @@ static void test_startup_command_is_quoted(void) {
 static void test_startup_command_matches_normalized_path(void) {
     EXPECT_TRUE("quoted path matches case-insensitively",
                 dt_autostart_command_matches(
-                    L"  \"C:\\Tools\\Current Monitor Desktop.exe\"  ",
-                    L"c:\\tools\\CURRENT MONITOR DESKTOP.exe"));
+                    L"  \"C:\\Tools\\Screen Pilot.exe\"  ",
+                    L"c:\\tools\\SCREEN PILOT.exe"));
     EXPECT_FALSE("different executable does not match",
                  dt_autostart_command_matches(
                     L"\"C:\\Tools\\other.exe\"",

@@ -5,8 +5,8 @@
 #include <stdio.h>
 #include <string.h>
 
-#define DT_TARGET_CLASS L"CurrentMonitorDesktop.MessageWindow"
-#define DT_TEST_CLASS L"CurrentMonitorDesktop.SmokeWindow"
+#define DT_TARGET_CLASS L"ScreenPilot.MessageWindow"
+#define DT_TEST_CLASS L"ScreenPilot.SmokeWindow"
 
 static LRESULT CALLBACK dt_smoke_window_procedure(
     HWND window,

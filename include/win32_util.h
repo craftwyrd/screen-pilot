@@ -1,5 +1,5 @@
-#ifndef CURRENT_MONITOR_DESKTOP_WIN32_UTIL_H
-#define CURRENT_MONITOR_DESKTOP_WIN32_UTIL_H
+#ifndef SCREEN_PILOT_WIN32_UTIL_H
+#define SCREEN_PILOT_WIN32_UTIL_H
 
 #include <stdbool.h>
 #include <stddef.h>

@@ -1,4 +1,4 @@
-# Current Monitor Desktop Design
+# Screen Pilot Design
 
 ## Goal
 
@@ -38,7 +38,7 @@ The notification-area context menu contains:
 - `Start with Windows`: checked when the current executable is registered in the current user's Run key. Selecting it toggles the setting.
 - `Exit`: unregisters the hotkey, removes the notification icon, and terminates the process. It does not restore pending batches automatically.
 
-Starting a second instance in the same Windows session exits immediately so that only one process owns the global hotkey and tray icon. The process uses a `Local\\CurrentMonitorDesktop.Singleton` named mutex; separate interactive sessions may each run their own instance.
+Starting a second instance in the same Windows session exits immediately so that only one process owns the global hotkey and tray icon. The process uses a `Local\\ScreenPilot.Singleton` named mutex; separate interactive sessions may each run their own instance.
 
 ## Window Assignment
 
@@ -130,7 +130,7 @@ The startup command is stored under:
 
 `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`
 
-The value name is `CurrentMonitorDesktop`, and the data is the current executable's absolute path surrounded by quotes. Enabling startup creates or updates the value. Disabling startup removes only that named value. Registry access uses wide-character Win32 APIs.
+The value name is `ScreenPilot`, and the data is the current executable's absolute path surrounded by quotes. Enabling startup creates or updates the value. Disabling startup removes only that named value. Registry access uses wide-character Win32 APIs.
 
 The menu is checked only when the stored command resolves to the current executable path. Comparison removes one surrounding quote pair, expands environment variables when present, obtains normalized absolute paths with `GetFullPathNameW`, and compares case-insensitively. It does not require the target to exist. If the executable has moved, selecting the unchecked command rewrites the value to the new location.
 

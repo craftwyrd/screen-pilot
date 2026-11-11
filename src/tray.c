@@ -3,6 +3,7 @@
 #include <shellapi.h>
 
 #include "tray.h"
+#include "resource_ids.h"
 
 #include <string.h>
 
@@ -25,12 +26,13 @@ bool dt_tray_add(DtTray *tray, HWND window) {
     }
 
     tray->window = window;
-    tray->icon = LoadIconW(NULL, IDI_APPLICATION);
+    tray->icon = LoadIconW(GetModuleHandleW(NULL),
+                           MAKEINTRESOURCEW(IDI_SCREEN_PILOT));
     dt_fill_notify_data(tray, &data);
     data.uFlags = NIF_MESSAGE | NIF_ICON | NIF_TIP | NIF_SHOWTIP;
     data.uCallbackMessage = DT_TRAY_CALLBACK_MESSAGE;
     data.hIcon = tray->icon;
-    wcsncpy(data.szTip, L"Current Monitor Desktop", ARRAYSIZE(data.szTip) - 1);
+    wcsncpy(data.szTip, L"Screen Pilot", ARRAYSIZE(data.szTip) - 1);
 
     if (!Shell_NotifyIconW(NIM_ADD, &data)) {
         return false;

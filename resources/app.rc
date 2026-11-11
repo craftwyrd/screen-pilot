@@ -1,1 +1,4 @@
+#include "../include/resource_ids.h"
+
+IDI_SCREEN_PILOT ICON "screen-pilot.ico"
 1 24 "app.manifest"

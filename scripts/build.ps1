@@ -71,7 +71,7 @@ if ($Release) {
         (Join-Path $projectRoot 'src\win32_util.c'),
         $resourceObject
     )
-    $applicationExe = Join-Path $distDir 'current-monitor-desktop.exe'
+    $applicationExe = Join-Path $distDir 'screen-pilot.exe'
     $releaseFlags = @('-Os', '-s', '-municode', '-mwindows')
     $libraries = @('-ldwmapi', '-ladvapi32', '-lshell32', '-luser32', '-lgdi32')
 

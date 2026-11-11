@@ -1,4 +1,4 @@
-# Current Monitor Desktop Implementation Plan
+# Screen Pilot Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
@@ -92,7 +92,7 @@
 
 - [ ] **Step 1: Implement the single-instance mutex and hidden window class**
 
-  Use `Local\\CurrentMonitorDesktop.Singleton`; a second instance exits without touching the first instance.
+  Use `Local\\ScreenPilot.Singleton`; a second instance exits without touching the first instance.
 
 - [ ] **Step 2: Register `Win+Shift+D`, tray callbacks, `TaskbarCreated`, display-change handling, and timers**
 
@@ -100,7 +100,7 @@
 
 - [ ] **Step 3: Build the release executable**
 
-  Run `powershell -ExecutionPolicy Bypass -File scripts/build.ps1 -Release`; expected output is `dist/current-monitor-desktop.exe` with no console subsystem.
+  Run `powershell -ExecutionPolicy Bypass -File scripts/build.ps1 -Release`; expected output is `dist/screen-pilot.exe` with no console subsystem.
 
 - [ ] **Step 4: Run the test executable and inspect the PE subsystem/imports**
 

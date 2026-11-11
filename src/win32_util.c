@@ -25,5 +25,5 @@ void dt_show_last_error(const wchar_t *context) {
                    NULL, code, 0, system_message, ARRAYSIZE(system_message), NULL);
     swprintf(message, ARRAYSIZE(message), L"%ls\n\nWindows error %lu: %ls",
              context, (unsigned long)code, system_message);
-    MessageBoxW(NULL, message, L"Current Monitor Desktop", MB_OK | MB_ICONERROR);
+    MessageBoxW(NULL, message, L"Screen Pilot", MB_OK | MB_ICONERROR);
 }

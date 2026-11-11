@@ -1,5 +1,5 @@
-#ifndef CURRENT_MONITOR_DESKTOP_BATCH_H
-#define CURRENT_MONITOR_DESKTOP_BATCH_H
+#ifndef SCREEN_PILOT_BATCH_H
+#define SCREEN_PILOT_BATCH_H
 
 #include <stdbool.h>
 #include <stddef.h>

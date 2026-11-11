@@ -8,11 +8,12 @@
 #include "autostart.h"
 #include "desktop_toggle.h"
 #include "hotkey.h"
+#include "resource_ids.h"
 #include "tray.h"
 #include "win32_util.h"
 
-#define DT_WINDOW_CLASS L"CurrentMonitorDesktop.MessageWindow"
-#define DT_MUTEX_NAME L"Local\\CurrentMonitorDesktop.Singleton"
+#define DT_WINDOW_CLASS L"ScreenPilot.MessageWindow"
+#define DT_MUTEX_NAME L"Local\\ScreenPilot.Singleton"
 #define DT_MAX_PATH_LENGTH 32768
 
 typedef struct DtApplication {
@@ -131,7 +132,7 @@ static bool dt_create_message_window(HINSTANCE instance) {
     window_class.cbSize = sizeof(window_class);
     window_class.lpfnWndProc = dt_window_procedure;
     window_class.hInstance = instance;
-    window_class.hIcon = LoadIconW(NULL, IDI_APPLICATION);
+    window_class.hIcon = LoadIconW(instance, MAKEINTRESOURCEW(IDI_SCREEN_PILOT));
     window_class.hCursor = LoadCursorW(NULL, IDC_ARROW);
     window_class.lpszClassName = DT_WINDOW_CLASS;
 
@@ -142,7 +143,7 @@ static bool dt_create_message_window(HINSTANCE instance) {
     application.window = CreateWindowExW(
         WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE,
         DT_WINDOW_CLASS,
-        L"Current Monitor Desktop",
+        L"Screen Pilot",
         WS_OVERLAPPED,
         0, 0, 0, 0,
         NULL, NULL, instance, NULL
@@ -192,7 +193,7 @@ int WINAPI wWinMain(
 
     if (!dt_desktop_toggle_init(&application.desktop_toggle, application.window)) {
         MessageBoxW(NULL, L"Could not initialize desktop toggling.",
-                    L"Current Monitor Desktop", MB_OK | MB_ICONERROR);
+                    L"Screen Pilot", MB_OK | MB_ICONERROR);
         exit_code = 1;
         goto cleanup_window;
     }
@@ -200,7 +201,7 @@ int WINAPI wWinMain(
     if (!dt_hotkey_register(application.window)) {
         MessageBoxW(NULL,
                     L"Win+Shift+D is already in use by another application.",
-                    L"Current Monitor Desktop", MB_OK | MB_ICONERROR);
+                    L"Screen Pilot", MB_OK | MB_ICONERROR);
         exit_code = 1;
         goto cleanup_toggle;
     }

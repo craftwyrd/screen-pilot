@@ -1,5 +1,5 @@
-#ifndef CURRENT_MONITOR_DESKTOP_AUTOSTART_H
-#define CURRENT_MONITOR_DESKTOP_AUTOSTART_H
+#ifndef SCREEN_PILOT_AUTOSTART_H
+#define SCREEN_PILOT_AUTOSTART_H
 
 #include <stdbool.h>
 #include <stddef.h>

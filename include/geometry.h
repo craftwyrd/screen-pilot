@@ -1,5 +1,5 @@
-#ifndef CURRENT_MONITOR_DESKTOP_GEOMETRY_H
-#define CURRENT_MONITOR_DESKTOP_GEOMETRY_H
+#ifndef SCREEN_PILOT_GEOMETRY_H
+#define SCREEN_PILOT_GEOMETRY_H
 
 #include <stddef.h>
 #include <stdint.h>
