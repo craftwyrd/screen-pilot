@@ -1,103 +1,103 @@
 # Screen Pilot
 
 <p align="center">
-  <img src="resources/screen-pilot.webp" alt="Screen Pilot" width="192">
+  <img src="resources/screen-pilot.webp" alt="Screen Pilot 图标" width="192">
 </p>
 
-<p align="center">A small, native Windows utility for showing and restoring the desktop one monitor at a time.</p>
+<p align="center">一款轻量、原生的 Windows 多显示器桌面管理工具。</p>
 
-Screen Pilot uses the mouse pointer to choose a monitor, then toggles the ordinary application windows assigned to that monitor. It stays in the notification area, works without administrator privileges, and keeps each monitor's restore state independent.
+Screen Pilot 根据鼠标指针所在的显示器，切换该显示器上的普通应用窗口。它常驻系统托盘，不需要管理员权限，并为每台显示器独立保存窗口恢复状态。
 
-## Features
+## 功能特性
 
-- Toggle the desktop on the monitor under the mouse pointer with `Win+Shift+D`.
-- Restore exactly the windows minimized by the preceding toggle on that monitor.
-- Keep separate minimize and restore batches for every connected monitor.
-- Assign windows spanning multiple monitors to the monitor containing the largest part of the window.
-- Ignore windows that were already minimized before the toggle.
-- Remove windows from a pending restore batch when they are restored manually.
-- Run from the notification area with an optional per-user `Start with Windows` setting.
-- Use a single console-free executable with no external runtime dependency.
+- 使用 `Win+Shift+D` 切换鼠标所在显示器上的桌面窗口。
+- 再次按下快捷键时，准确恢复上一次由 Screen Pilot 最小化的窗口。
+- 为每台已连接的显示器分别维护最小化和恢复批次。
+- 跨显示器窗口归属到其窗口区域占比最大的显示器。
+- 已经处于最小化状态的窗口不会被修改。
+- 用户手动恢复的窗口会从待恢复批次中移除。
+- 常驻系统托盘，支持按当前用户设置随 Windows 启动。
+- 单个无控制台可执行文件，不依赖额外运行时。
 
-## Quick start
+## 快速开始
 
-1. Download or build `screen-pilot.exe`.
-2. Run it. The application starts in the notification area and does not open a main window.
-3. Move the pointer to the monitor you want to control.
-4. Press `Win+Shift+D` to minimize eligible application windows on that monitor.
-5. Press `Win+Shift+D` again on the same monitor to restore the recorded batch.
+1. 下载或自行构建 `screen-pilot.exe`。
+2. 运行程序。Screen Pilot 会启动到系统托盘，不会打开主窗口。
+3. 将鼠标移动到需要操作的显示器。
+4. 按下 `Win+Shift+D`，最小化该显示器上的符合条件的应用窗口。
+5. 在同一台显示器上再次按下 `Win+Shift+D`，恢复之前记录的窗口批次。
 
-Right-click the notification-area icon to enable or disable `Start with Windows`, or to exit the application.
+右键点击系统托盘图标，可以启用或禁用“随 Windows 启动”，也可以退出程序。
 
-### Behavior details
+### 工作行为
 
-On every hotkey press, Screen Pilot checks the target monitor's current visible windows first. If any eligible windows are present, they become the new restore batch. If the monitor is already clear, Screen Pilot restores its pending batch instead.
+每次收到快捷键时，Screen Pilot 会先检查目标显示器当前是否存在可见的应用窗口。如果存在，这些窗口会被最小化并成为新的恢复批次；如果显示器已经没有可见的应用窗口，则恢复该显示器的待恢复批次。
 
-The restore batches are held in memory only. Exiting the application clears them. Some elevated windows cannot be controlled by a non-elevated process because of Windows integrity-level restrictions.
+恢复批次只保存在内存中，退出程序后会清空。由于 Windows 完整性级别限制，部分以管理员权限运行的窗口可能无法由非管理员权限的 Screen Pilot 控制。
 
-## Build from source
+## 从源码构建
 
-### Requirements
+### 环境要求
 
 - Windows
 - MinGW-w64 GCC
 - GNU `windres`
-- Both compiler tools available on `PATH`
+- 将 GCC 和 `windres` 加入系统 `PATH`
 
-From the repository root, run:
+在仓库根目录执行：
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\build.ps1 -Release
 ```
 
-The script runs the platform-independent logic tests first, then creates:
+脚本会先编译并运行平台无关的逻辑测试，然后生成：
 
 ```text
 dist\screen-pilot.exe
 ```
 
-To compile and run only the logic tests:
+只运行逻辑测试：
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\build.ps1 -TestOnly
 ```
 
-The desktop smoke test in `tests/desktop_smoke.c` is a separate Windows integration test. Run it with Screen Pilot active on a suitable multi-monitor desktop.
+`tests/desktop_smoke.c` 是独立的 Windows 桌面集成测试，需要在 Screen Pilot 正在运行、且有合适多显示器环境时执行。
 
-## How it works
+## 工作原理
 
-The application owns a hidden Win32 message window. It registers the global hotkey, watches for display changes, manages the notification-area icon, and receives restore notifications. When the hotkey is pressed, the application:
+程序通过隐藏的 Win32 消息窗口运行，负责注册全局快捷键、接收显示器变化通知、管理系统托盘图标以及处理窗口恢复通知。收到快捷键后，程序会：
 
-1. Reads the current pointer position.
-2. Resolves the monitor under the pointer.
-3. Enumerates eligible top-level application windows.
-4. Assigns each window to one monitor by geometric overlap.
-5. Minimizes or restores the selected monitor's batch.
+1. 读取当前鼠标指针的位置。
+2. 找到指针所在的显示器。
+3. 枚举符合条件的顶层应用窗口。
+4. 根据窗口与显示器的几何重叠关系，将每个窗口分配给一台显示器。
+5. 最小化或恢复目标显示器对应的窗口批次。
 
-Monitor state is keyed by the Windows display device name, so pending batches can survive changes to monitor handles during display reconfiguration.
+显示器状态使用 Windows 显示设备名称作为键，因此显示器配置变化导致句柄变化时，待恢复批次仍有机会保留。
 
-## Project layout
+## 项目结构
 
-| Path | Purpose |
+| 路径 | 用途 |
 | --- | --- |
-| `src/` | Win32 application code and platform-independent behavior |
-| `include/` | Public headers shared by application modules and tests |
-| `resources/` | Application manifest, icon, and Windows resource script |
-| `scripts/build.ps1` | Test and Release build entry point |
-| `tests/` | Logic tests and the desktop smoke test |
-| `docs/superpowers/` | Design notes and implementation plans |
+| `src/` | Win32 应用代码和平台无关的业务逻辑 |
+| `include/` | 应用模块和测试共用的公共头文件 |
+| `resources/` | 应用清单、图标和 Windows 资源脚本 |
+| `scripts/build.ps1` | 测试和 Release 构建入口 |
+| `tests/` | 逻辑测试和桌面集成测试 |
+| `docs/superpowers/` | 设计说明和实现计划 |
 
-## Contributing
+## 参与贡献
 
-Keep changes focused and compatible with the existing C17/MinGW-w64 build. Before opening a pull request, run:
+请保持改动聚焦，并兼容现有的 C17/MinGW-w64 构建环境。提交 Pull Request 前运行：
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\build.ps1 -TestOnly
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\build.ps1 -Release
 ```
 
-Changes involving window enumeration, hotkeys, or monitor behavior should also be checked with the desktop smoke test on a multi-monitor Windows desktop.
+涉及窗口枚举、快捷键或显示器行为的改动，还应在 Windows 多显示器环境中运行桌面集成测试进行检查。
 
-## License
+## 许可证
 
-This repository does not currently include a license file. Add a license before distributing Screen Pilot or accepting external contributions under defined terms.
+当前仓库尚未包含许可证文件。在明确许可证条款前，请勿分发 Screen Pilot 或接受外部贡献。
