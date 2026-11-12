@@ -21,7 +21,7 @@ Screen Pilot 根据鼠标指针所在的显示器，切换该显示器上的普�
 
 ## 快速开始
 
-1. 下载或自行构建 `screen-pilot.exe`。
+1. 从 [最新 Release](https://github.com/craftwyrd/screen-pilot/releases/latest) 下载 `screen-pilot.exe`，或下载 Windows x64 ZIP 包并解压。
 2. 运行程序。Screen Pilot 会启动到系统托盘，不会打开主窗口。
 3. 将鼠标移动到需要操作的显示器。
 4. 按下 `Win+Shift+D`，最小化该显示器上的符合条件的应用窗口。
@@ -63,6 +63,24 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\build.ps1 -TestOnl
 ```
 
 `tests/desktop_smoke.c` 是独立的 Windows 桌面集成测试，需要在 Screen Pilot 正在运行、且有合适多显示器环境时执行。
+
+## 自动构建与发布
+
+GitHub Actions 会在推送到 `main`、向 `main` 提交 Pull Request 或手动触发时，在 Windows x64 环境运行逻辑测试、构建程序并上传构建产物。可在 [Actions](https://github.com/craftwyrd/screen-pilot/actions) 中下载保留 14 天的构建产物。
+
+推送 `vMAJOR.MINOR.PATCH` 格式的标签（例如 `v0.1.0`）后，同一流水线会在测试和构建成功后自动创建 GitHub Release，附带：
+
+- `screen-pilot.exe`：可直接运行的 Windows x64 程序。
+- `screen-pilot-v0.1.0-windows-x64.zip`：包含程序和 README 的便携包，文件名随版本变化。
+- `SHA256SUMS.txt`：程序和 ZIP 包的 SHA-256 校验值。
+
+带有后缀的版本标签（例如 `v0.2.0-rc.1`）会发布为预发布版本。桌面集成测试仍需在合适的多显示器环境中手动执行。
+
+本地打包已有 Release 构建：
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\package.ps1 -Version v0.1.0
+```
 
 ## 工作原理
 
