@@ -11,6 +11,7 @@
 #include "resource_ids.h"
 #include "tray.h"
 #include "win32_util.h"
+#include "window_pin.h"
 
 #define DT_WINDOW_CLASS L"ScreenPilot.MessageWindow"
 #define DT_MUTEX_NAME L"Local\\ScreenPilot.Singleton"
@@ -24,6 +25,7 @@ typedef struct DtApplication {
     wchar_t executable_path[DT_MAX_PATH_LENGTH];
     DtDesktopToggle desktop_toggle;
     DtTray tray;
+    DtWindowPin window_pin;
 } DtApplication;
 
 static DtApplication application;
@@ -31,6 +33,10 @@ static DtApplication application;
 static void dt_show_tray_menu(HWND window, LPARAM parameter) {
     POINT location;
     UINT event = LOWORD(parameter);
+    wchar_t pinned_labels[DT_PIN_MAX_WINDOWS][DT_PIN_MENU_LABEL_CAPACITY];
+    const wchar_t *pinned_items[DT_PIN_MAX_WINDOWS];
+    size_t pinned_count;
+    size_t index;
 
     if (event != WM_CONTEXTMENU && event != NIN_SELECT &&
         event != NIN_KEYSELECT && event != WM_RBUTTONUP) {
@@ -46,9 +52,22 @@ static void dt_show_tray_menu(HWND window, LPARAM parameter) {
         location.y = 0;
     }
 
+    pinned_count = dt_window_pin_menu_snapshot(&application.window_pin,
+                                               pinned_labels, DT_PIN_MAX_WINDOWS);
+    for (index = 0; index < pinned_count; ++index) {
+        pinned_items[index] = pinned_labels[index];
+    }
+
     dt_tray_show_menu(window,
                       dt_autostart_is_enabled(application.executable_path),
+                      pinned_items, pinned_count,
                       location);
+}
+
+static void dt_open_executable_location(void) {
+    if (!dt_open_file_location(application.executable_path)) {
+        dt_show_last_error(L"Could not open the Screen Pilot file location.");
+    }
 }
 
 static void dt_toggle_autostart(void) {
@@ -92,9 +111,25 @@ static LRESULT CALLBACK dt_window_procedure(
             return 0;
 
         case WM_COMMAND:
+            if (LOWORD(w_parameter) >= DT_COMMAND_UNPIN_FIRST &&
+                LOWORD(w_parameter) < DT_COMMAND_UNPIN_FIRST + DT_PIN_MAX_WINDOWS) {
+                dt_window_pin_unpin_menu_item(
+                    &application.window_pin,
+                    (size_t)(LOWORD(w_parameter) - DT_COMMAND_UNPIN_FIRST));
+                return 0;
+            }
             switch (LOWORD(w_parameter)) {
+                case DT_COMMAND_PIN_PICK:
+                    dt_window_pin_begin_pick(&application.window_pin);
+                    return 0;
+                case DT_COMMAND_UNPIN_ALL:
+                    dt_window_pin_unpin_all(&application.window_pin);
+                    return 0;
                 case DT_COMMAND_AUTOSTART:
                     dt_toggle_autostart();
+                    return 0;
+                case DT_COMMAND_OPEN_LOCATION:
+                    dt_open_executable_location();
                     return 0;
                 case DT_COMMAND_EXIT:
                     PostQuitMessage(0);
@@ -206,10 +241,16 @@ int WINAPI wWinMain(
         goto cleanup_toggle;
     }
 
+    if (!dt_window_pin_init(&application.window_pin, instance, application.window)) {
+        dt_show_last_error(L"Could not initialize window pinning.");
+        exit_code = 1;
+        goto cleanup_hotkey;
+    }
+
     if (!dt_tray_add(&application.tray, application.window)) {
         dt_show_last_error(L"Could not create the notification-area icon.");
         exit_code = 1;
-        goto cleanup_hotkey;
+        goto cleanup_pin;
     }
 
     for (;;) {
@@ -228,6 +269,8 @@ int WINAPI wWinMain(
     }
 
     dt_tray_remove(&application.tray);
+cleanup_pin:
+    dt_window_pin_dispose(&application.window_pin);
 cleanup_hotkey:
     dt_hotkey_unregister(application.window);
 cleanup_toggle:

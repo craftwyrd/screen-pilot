@@ -27,7 +27,9 @@ $testSources = @(
     (Join-Path $projectRoot 'src\batch.c'),
     (Join-Path $projectRoot 'src\desktop_logic.c'),
     (Join-Path $projectRoot 'src\autostart.c'),
-    (Join-Path $projectRoot 'src\toggle_state.c')
+    (Join-Path $projectRoot 'src\toggle_state.c'),
+    (Join-Path $projectRoot 'src\pin_logic.c'),
+    (Join-Path $projectRoot 'src\pin_icon.c')
 )
 
 & gcc @commonFlags @testSources '-ladvapi32' '-o' $testExe
@@ -68,6 +70,9 @@ if ($Release) {
         (Join-Path $projectRoot 'src\autostart.c'),
         (Join-Path $projectRoot 'src\hotkey.c'),
         (Join-Path $projectRoot 'src\tray.c'),
+        (Join-Path $projectRoot 'src\pin_logic.c'),
+        (Join-Path $projectRoot 'src\pin_icon.c'),
+        (Join-Path $projectRoot 'src\window_pin.c'),
         (Join-Path $projectRoot 'src\win32_util.c'),
         $resourceObject
     )

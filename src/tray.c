@@ -6,6 +6,7 @@
 #include "resource_ids.h"
 
 #include <string.h>
+#include <wchar.h>
 
 static void dt_fill_notify_data(const DtTray *tray, NOTIFYICONDATAW *data) {
     memset(data, 0, sizeof(*data));
@@ -56,17 +57,51 @@ void dt_tray_remove(DtTray *tray) {
     tray->installed = false;
 }
 
-void dt_tray_show_menu(HWND window, bool autostart_enabled, POINT location) {
+static void dt_tray_append_pinned(HMENU menu, const wchar_t *const *pinned_labels,
+                                  size_t pinned_count) {
+    HMENU pinned_menu;
+    wchar_t caption[64];
+    size_t index;
+
+    if (pinned_count > DT_TRAY_MAX_PINNED) {
+        pinned_count = DT_TRAY_MAX_PINNED;
+    }
+    if (pinned_labels == NULL || pinned_count == 0 ||
+        (pinned_menu = CreatePopupMenu()) == NULL) {
+        AppendMenuW(menu, MF_STRING | MF_GRAYED, 0, L"Pinned Windows");
+        return;
+    }
+
+    AppendMenuW(pinned_menu, MF_STRING | MF_GRAYED, 0, L"Click a window to unpin it");
+    AppendMenuW(pinned_menu, MF_SEPARATOR, 0, NULL);
+    for (index = 0; index < pinned_count; ++index) {
+        AppendMenuW(pinned_menu, MF_STRING | MF_CHECKED,
+                    DT_COMMAND_UNPIN_FIRST + index, pinned_labels[index]);
+    }
+    AppendMenuW(pinned_menu, MF_SEPARATOR, 0, NULL);
+    AppendMenuW(pinned_menu, MF_STRING, DT_COMMAND_UNPIN_ALL, L"Unpin All");
+
+    swprintf(caption, ARRAYSIZE(caption), L"Pinned Windows (%u)", (unsigned)pinned_count);
+    AppendMenuW(menu, MF_STRING | MF_POPUP, (UINT_PTR)pinned_menu, caption);
+}
+
+void dt_tray_show_menu(HWND window, bool autostart_enabled,
+                       const wchar_t *const *pinned_labels, size_t pinned_count,
+                       POINT location) {
     HMENU menu = CreatePopupMenu();
 
     if (menu == NULL) {
         return;
     }
 
+    AppendMenuW(menu, MF_STRING, DT_COMMAND_PIN_PICK, L"Pin Window...");
+    dt_tray_append_pinned(menu, pinned_labels, pinned_count);
+    AppendMenuW(menu, MF_SEPARATOR, 0, NULL);
     AppendMenuW(menu,
                 MF_STRING | (autostart_enabled ? MF_CHECKED : MF_UNCHECKED),
                 DT_COMMAND_AUTOSTART,
                 L"Start with Windows");
+    AppendMenuW(menu, MF_STRING, DT_COMMAND_OPEN_LOCATION, L"Open File Location");
     AppendMenuW(menu, MF_SEPARATOR, 0, NULL);
     AppendMenuW(menu, MF_STRING, DT_COMMAND_EXIT, L"Exit");
 

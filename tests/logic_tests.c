@@ -2,11 +2,14 @@
 #include "batch.h"
 #include "desktop_logic.h"
 #include "geometry.h"
+#include "pin_icon.h"
+#include "pin_logic.h"
 #include "toggle_state.h"
 
 #include <inttypes.h>
 #include <stdbool.h>
 #include <stdio.h>
+#include <wchar.h>
 
 static int failures = 0;
 
@@ -331,6 +334,121 @@ static void test_new_visible_window_cancels_queued_restore(void) {
                  state.restore_requested);
 }
 
+static void test_pin_badge_overhangs_window_corner(void) {
+    long x = 0;
+    long y = 0;
+
+    dt_pin_badge_position((DtRect){300, 200, 900, 700},
+                          (DtRect){0, 0, 1920, 1080}, 24, &x, &y);
+    EXPECT_TRUE("badge sticks out left of the window", x == 292);
+    EXPECT_TRUE("badge sticks out above the window", y == 192);
+}
+
+static void test_pin_badge_stays_on_monitor(void) {
+    long x = 0;
+    long y = 0;
+
+    dt_pin_badge_position((DtRect){-1920, 0, 0, 1040},
+                          (DtRect){-1920, 0, 0, 1080}, 24, &x, &y);
+    EXPECT_TRUE("maximized badge clamped to monitor left", x == -1920);
+    EXPECT_TRUE("maximized badge clamped to monitor top", y == 0);
+
+    dt_pin_badge_position((DtRect){1910, 1075, 2400, 1500},
+                          (DtRect){0, 0, 1920, 1080}, 24, &x, &y);
+    EXPECT_TRUE("badge clamped to monitor right", x == 1896);
+    EXPECT_TRUE("badge clamped to monitor bottom", y == 1056);
+}
+
+static void test_pin_keeps_topmost_window(void) {
+    EXPECT_SIZE("topmost window is left alone", DT_PIN_ACTION_KEEP,
+                dt_pin_decide(true, true, 10000, 0, 9990));
+    EXPECT_SIZE("topmost before confirmation is left alone", DT_PIN_ACTION_KEEP,
+                dt_pin_decide(true, false, 10000, 0, 0));
+}
+
+static void test_pin_reasserts_lost_topmost(void) {
+    EXPECT_SIZE("window reset by its application is pinned again",
+                DT_PIN_ACTION_REASSERT,
+                dt_pin_decide(false, true, 60000, 0, 59000));
+    EXPECT_SIZE("reassert waits for the interval", DT_PIN_ACTION_KEEP,
+                dt_pin_decide(false, true, 60000, 0,
+                              60000 - DT_PIN_REASSERT_INTERVAL_MS + 1));
+    EXPECT_SIZE("confirmed pin is never given up", DT_PIN_ACTION_REASSERT,
+                dt_pin_decide(false, true, 600000, 0, 0));
+}
+
+static void test_pin_retries_then_gives_up_unconfirmed(void) {
+    EXPECT_SIZE("unconfirmed pin is retried", DT_PIN_ACTION_REASSERT,
+                dt_pin_decide(false, false, 1000, 900, 900));
+    EXPECT_SIZE("unconfirmed pin times out", DT_PIN_ACTION_GIVE_UP,
+                dt_pin_decide(false, false, 900 + DT_PIN_CONFIRM_TIMEOUT_MS,
+                              900, 900));
+}
+
+static void test_pin_decision_survives_tick_wraparound(void) {
+    EXPECT_SIZE("wrapped tick still reasserts", DT_PIN_ACTION_REASSERT,
+                dt_pin_decide(false, false, 100, UINT32_MAX - 200,
+                              UINT32_MAX - 200));
+    EXPECT_SIZE("wrapped tick respects interval", DT_PIN_ACTION_KEEP,
+                dt_pin_decide(false, true, 10, 0, UINT32_MAX - 10));
+}
+
+static void test_pin_rect_usability(void) {
+    EXPECT_TRUE("ordinary window", dt_pin_rect_is_usable((DtRect){0, 0, 800, 600}));
+    EXPECT_FALSE("zero-size owner", dt_pin_rect_is_usable((DtRect){2880, 520, 2880, 520}));
+    EXPECT_FALSE("1x1 helper", dt_pin_rect_is_usable((DtRect){0, 0, 1, 1}));
+}
+
+static bool label_is(const wchar_t *title, const wchar_t *fallback, size_t max_chars,
+                     size_t capacity, const wchar_t *expected) {
+    wchar_t label[128];
+
+    dt_pin_format_menu_label(title, fallback, max_chars, label, capacity);
+    return wcscmp(label, expected) == 0;
+}
+
+static void test_pin_menu_label(void) {
+    EXPECT_TRUE("plain title", label_is(L"build", L"x", 48, 128, L"build"));
+    EXPECT_TRUE("trimmed title", label_is(L"  Notes \t", L"x", 48, 128, L"Notes"));
+    EXPECT_TRUE("ampersand doubled", label_is(L"R&D", L"x", 48, 128, L"R&&D"));
+    EXPECT_TRUE("empty title uses fallback",
+                label_is(L"   ", L"WeWorkWindow", 48, 128, L"WeWorkWindow"));
+    EXPECT_TRUE("null title uses fallback", label_is(NULL, L"fb", 48, 128, L"fb"));
+    EXPECT_TRUE("long title shortened",
+                label_is(L"abcdefghij", L"x", 6, 128, L"abcde…"));
+    EXPECT_TRUE("title at the limit kept", label_is(L"abcdef", L"x", 6, 128, L"abcdef"));
+    EXPECT_TRUE("small buffer truncates safely", label_is(L"abcdef", L"x", 48, 4, L"abc"));
+    EXPECT_TRUE("escaped ampersand not split", label_is(L"ab&c", L"x", 48, 4, L"ab"));
+}
+
+static void test_pin_icon_shape(void) {
+    uint32_t pixels[32 * 32];
+    uint32_t head;
+    int hotspot_x = -1;
+    int hotspot_y = -1;
+
+    dt_pin_icon_render(pixels, 32);
+    dt_pin_icon_hotspot(32, &hotspot_x, &hotspot_y);
+    head = pixels[12 * 32 + 19];
+
+    EXPECT_SIZE("top-left corner transparent", 0, pixels[0] >> 24);
+    EXPECT_SIZE("bottom-right corner transparent", 0, pixels[32 * 32 - 1] >> 24);
+    EXPECT_SIZE("head is opaque", 255, head >> 24);
+    EXPECT_TRUE("head is red", ((head >> 16) & 0xFFu) > ((head >> 8) & 0xFFu) + 100);
+    EXPECT_TRUE("hotspot near bottom-left", hotspot_x < 6 && hotspot_y > 26);
+    EXPECT_TRUE("hotspot is on the needle",
+                (pixels[hotspot_y * 32 + hotspot_x] >> 24) > 0);
+}
+
+static void test_pin_icon_premultiplies_alpha(void) {
+    uint32_t pixels[] = {0x80FF4000u, 0xFF123456u, 0x00FFFFFFu};
+
+    dt_pin_icon_premultiply(pixels, 3);
+    EXPECT_SIZE("half alpha scales color", 0x80802000u, pixels[0]);
+    EXPECT_SIZE("opaque pixel unchanged", 0xFF123456u, pixels[1]);
+    EXPECT_SIZE("transparent pixel cleared", 0, pixels[2]);
+}
+
 int main(void) {
     test_rectangle_area();
     test_intersection_area();
@@ -352,6 +470,16 @@ int main(void) {
     test_empty_desktop_restores_previous_batch();
     test_empty_desktop_without_batch_is_noop();
     test_new_visible_window_cancels_queued_restore();
+    test_pin_badge_overhangs_window_corner();
+    test_pin_badge_stays_on_monitor();
+    test_pin_keeps_topmost_window();
+    test_pin_reasserts_lost_topmost();
+    test_pin_retries_then_gives_up_unconfirmed();
+    test_pin_decision_survives_tick_wraparound();
+    test_pin_rect_usability();
+    test_pin_menu_label();
+    test_pin_icon_shape();
+    test_pin_icon_premultiplies_alpha();
 
     if (failures != 0) {
         fprintf(stderr, "%d logic test(s) failed\n", failures);
